@@ -17,40 +17,28 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      - name: Build application
-        run: |
-          pyinstaller --noconfirm --clean --windowed --name "NOVA AI" --collect-all PySide6 main.py
-
+      - name: Build NOVA application
+        run: pyinstaller --noconfirm --clean --windowed --name "NOVA AI" --collect-all PySide6 main.py
       - name: Download official Ollama installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path installer\payload | Out-Null
           Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile "installer\payload\OllamaSetup.exe"
-
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
-
-      - name: Build installer
+      - name: Compile Windows installer
         shell: pwsh
-        run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\NOVA_AI.iss
-
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\NOVA_AI.iss'
+      - uses: actions/upload-artifact@v4
         with:
           name: NOVA-AI-Windows-Installer
           path: installer/output/NOVA_AI_Setup.exe
