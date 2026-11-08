@@ -25,11 +25,13 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDesc
 [Files]
 Source: "..\dist\NOVA AI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "payload\OllamaSetup.exe"; DestDir: "{app}\runtime"; Flags: ignoreversion
+Source: "install_model.ps1"; DestDir: "{app}\runtime"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\NOVA AI"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\NOVA AI"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\runtime\OllamaSetup.exe"; Description: "Installer le moteur IA local Ollama (requis)"; Flags: postinstall waituntilterminated
+Filename: "{app}\runtime\OllamaSetup.exe"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES"; StatusMsg: "Installation du moteur IA local…"; Flags: waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\runtime\install_model.ps1"""; StatusMsg: "Téléchargement du modèle IA (première installation)…"; Flags: waituntilterminated
 Filename: "{app}\{#MyAppExeName}"; Description: "Lancer NOVA AI"; Flags: postinstall nowait skipifsilent
