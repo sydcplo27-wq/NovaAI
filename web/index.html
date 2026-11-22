@@ -40,6 +40,7 @@
         <div class="memory-heading"><div><p class="eyebrow">NOVA MEMORY</p><h1>Ma mémoire</h1><p class="muted">Les informations que NOVA pourra réutiliser dans vos prochaines conversations.</p></div></div>
         <form id="memoryForm" class="memory-add"><input id="memoryInput" maxlength="500" placeholder="Ex. Je préfère les réponses courtes..." required><select id="memoryCategory"><option value="preference">Préférence</option><option value="project">Projet</option><option value="goal">Objectif</option><option value="routine">Habitude</option><option value="personal">Personnel</option><option value="other">Autre</option></select><button class="primary-button" type="submit">Ajouter</button></form>
         <div class="memory-tabs"><button class="memory-tab active" data-status="active">Confirmés</button><button class="memory-tab" data-status="pending">À valider</button><button class="memory-tab" data-status="archived">Archivés</button></div>
+        <form id="memorySearchForm" class="memory-search"><input id="memorySearchInput" maxlength="500" placeholder="Retrouver un souvenir par son sens..."><button class="primary-button" type="submit">Rechercher</button><button class="memory-clear" type="button" id="clearMemorySearch">Effacer</button></form>
         <p id="memoryStatus" class="tiny muted" aria-live="polite"></p>
         <div id="memoryList" class="memory-list"></div>
         <p class="memory-note">Les suggestions automatiques restent en attente jusqu'à ta validation. Tu peux les modifier ou les supprimer à tout moment.</p>
