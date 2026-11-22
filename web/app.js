@@ -98,6 +98,26 @@ $("memoryForm").addEventListener("submit", async e => {
   catch (error) { $("memoryStatus").textContent = error.message; }
 });
 document.querySelectorAll(".memory-tab").forEach(b => b.addEventListener("click", () => loadMemories(b.dataset.status)));
+$("memorySearchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const query = $("memorySearchInput").value.trim();
+  if (query.length < 2) { $("memoryStatus").textContent = "Saisis au moins deux caractères."; return; }
+  if (!key()) { $("settingsDialog").showModal(); return; }
+  try {
+    $("memoryStatus").textContent = "Recherche sémantique en cours…";
+    const data = await api(`/api/memories/search?q=${encodeURIComponent(query)}`);
+    const list = $("memoryList"); list.replaceChildren();
+    (data.memories || []).forEach(item => {
+      const card = renderMemory({ ...item, status: "active" });
+      const score = document.createElement("span"); score.className = "memory-match"; score.textContent = `Pertinence ${Math.round(item.score * 100)} %`;
+      card.querySelector(".memory-card-top").append(score);
+      list.append(card);
+    });
+    $("memoryStatus").textContent = data.memories?.length ? `${data.memories.length} souvenir(s) retrouvés par similarité de sens.` : "Aucun souvenir suffisamment proche. Essaie une autre formulation.";
+    document.querySelectorAll(".memory-tab").forEach(b => b.classList.remove("active"));
+  } catch (error) { $("memoryStatus").textContent = error.message; }
+});
+$("clearMemorySearch").addEventListener("click", () => { $("memorySearchInput").value = ""; loadMemories("active"); });
 $("composer").addEventListener("submit", e => { e.preventDefault(); const input = $("messageInput"); const text = input.value.trim(); input.value = ""; input.style.height = "auto"; sendMessage(text); });
 $("messageInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } });
 $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px"; });
