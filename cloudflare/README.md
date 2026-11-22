@@ -1,48 +1,43 @@
-# NOVA AI — Cloudflare Platform v1
+# NOVA AI — Cloudflare Platform v1.1
 
-Cette première brique ajoute une interface PWA et une API conversationnelle Cloudflare sans modifier l'application Windows/PySide6 existante.
+Cette branche ajoute une mémoire personnelle persistante à la PWA NOVA AI, sans modifier l'application Windows/PySide6.
 
-## Contenu
+## Mémoire intelligente
 
-- `web/` : interface responsive, installable sur iOS/Android/desktop.
-- `cloudflare/src/index.js` : API Worker, authentification Bearer, chat Workers AI et historique D1.
-- `cloudflare/migrations/0001_initial.sql` : schéma D1.
-- `cloudflare/wrangler.toml` : configuration Wrangler.
+- Les souvenirs confirmés sont injectés dans le contexte IA des conversations suivantes.
+- Après chaque échange, Workers AI peut proposer jusqu'à trois souvenirs durables.
+- Les propositions restent en attente : elles ne sont jamais utilisées avant validation explicite.
+- Les catégories sont préférences, informations personnelles non sensibles, projets, objectifs, routines et autres.
+- Les routes privées permettent de consulter, ajouter, valider, rejeter, modifier, archiver et supprimer les souvenirs.
+- L'extraction ignore les informations sensibles, les tiers, les faits temporaires et les éléments incertains. Cette protection repose sur le modèle et ne remplace pas une revue humaine.
 
-## Prérequis
+## Routes API
 
-- Compte Cloudflare.
-- Node.js et npm.
-- Wrangler : `npm install -g wrangler`.
+- `GET /api/memories?status=active|pending|archived`
+- `POST /api/memories` avec `{ "category": "project", "content": "..." }` pour ajouter un souvenir confirmé manuellement.
+- `PATCH /api/memories/:id` avec `{ "status": "active|rejected|archived" }` ou `{ "content": "..." }`.
+- `DELETE /api/memories/:id` pour supprimer définitivement un souvenir.
+- `POST /api/chat` renvoie aussi `memorySuggestions`.
+
+## Migration
+
+Appliquer la migration après avoir configuré D1 :
+
+```bash
+wrangler d1 migrations apply nova-ai --remote
+```
+
+Le dossier migrations contient maintenant `0002_intelligent_memory.sql`.
 
 ## Déploiement
 
-Depuis le dossier `cloudflare` :
+Voir les étapes du README de la plateforme v1. Une fois la base D1 déjà créée, appliquer les migrations puis redéployer le Worker.
 
-1. Connecte Wrangler : `wrangler login`.
-2. Crée la base : `wrangler d1 create nova-ai`.
-3. Copie le `database_id` renvoyé dans `wrangler.toml`, à la place de `REPLACE_WITH_D1_DATABASE_ID`.
-4. Applique le schéma : `wrangler d1 migrations apply nova-ai --remote`.
-5. Génère une clé longue et aléatoire, puis configure-la : `wrangler secret put NOVA_API_KEY`.
-6. Vérifie la configuration Workers AI dans le tableau de bord Cloudflare.
-7. Déploie : `wrangler deploy`.
+## Sécurité et limites
 
-Le Worker expose `GET /api/health`, `POST /api/chat`, `GET /api/conversations` et `GET /api/conversations/:id`.
-
-## Première connexion
-
-Ouvre l'URL Worker, clique sur ⚙ et colle la valeur de `NOVA_API_KEY`. La clé est conservée en mémoire de session du navigateur et n'est pas inscrite dans le dépôt.
-
-## Sécurité et limites de cette version
-
-- L'API exige un Bearer token sur toutes les routes privées.
-- Ne jamais placer la clé dans le code front-end, un fichier versionné ou une variable `VITE_*`.
-- La version initiale est mono-propriétaire (`owner_id = primary`) : ne partage pas cette clé avec d'autres personnes.
-- L'historique D1 est conservé côté serveur.
-- Les modules planning, projets, notifications Push, email, calendrier et actions automatisées sont des étapes suivantes ; les boutons non implémentés sont signalés comme à venir.
-- Les réponses IA ne constituent pas une preuve qu'une action externe a été effectuée.
-- La clé de session doit être ressaisie après fermeture de la session du navigateur.
-
-## Architecture
-
-L'application Windows existante reste intacte. Une passerelle sécurisée entre Worker et Ollama sera ajoutée ultérieurement ; n'expose jamais directement le port Ollama sur Internet.
+- Toutes les routes mémoire exigent la clé Bearer existante.
+- La version reste mono-propriétaire (`owner_id = primary`).
+- Ne place jamais la clé API dans le dépôt ou dans le code front-end.
+- Les souvenirs proposés doivent être validés avant d'être utilisés par l'assistant.
+- L'application Windows reste inchangée.
+- Aucun déploiement ni test de production n'est revendiqué par ce commit.
