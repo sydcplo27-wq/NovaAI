@@ -1,4 +1,4 @@
-# NOVA AI — Cloudflare Platform v1.2
+# NOVA AI — Cloudflare Platform v1.3
 
 Cette branche ajoute une plateforme web/PWA Cloudflare en parallèle de l'application Windows/PySide6 existante.
 
@@ -14,10 +14,22 @@ Cette branche ajoute une plateforme web/PWA Cloudflare en parallèle de l'applic
 - Après les échanges, Workers AI peut proposer jusqu'à trois souvenirs durables. Les propositions restent en attente de validation.
 - L'utilisateur peut consulter, ajouter, confirmer, rejeter, modifier, archiver et supprimer les souvenirs.
 
+## Mémoire relationnelle
+
+- Le bouton « Analyser mes souvenirs » recherche des liens explicites entre les souvenirs déjà confirmés.
+- Les propositions sont enregistrées dans `memory_relations` avec leur souvenir source et leur niveau de confiance.
+- Aucun lien n'est injecté dans les réponses de NOVA tant qu'il n'a pas été confirmé manuellement.
+- L'utilisateur peut confirmer, rejeter ou supprimer chaque relation. Les relations sont limitées au propriétaire `primary`.
+- Il s'agit d'un graphe léger stocké dans D1 (triplets sujet → relation → objet), sans service de graphe externe.
+
 ## Routes API
 
 - `GET /api/memories?status=active|pending|archived`
 - `GET /api/memories/search?q=...` — recherche sémantique dans les souvenirs confirmés.
+- `GET /api/relations?status=active|pending` — liste les liens.
+- `POST /api/relations` — analyse les souvenirs confirmés et propose des liens à valider.
+- `PATCH /api/relations/:id` avec `{ "status": "active|rejected" }`.
+- `DELETE /api/relations/:id`.
 - `POST /api/memories` avec `{ "category": "project", "content": "..." }`.
 - `PATCH /api/memories/:id` avec `{ "status": "active|rejected|archived" }` ou `{ "content": "..." }`.
 - `DELETE /api/memories/:id`.
