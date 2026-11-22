@@ -243,6 +243,86 @@ async function handleMemorySearch(request, env) {
   }
 }
 
+
+async function handleRelations(request, env) {
+  const denied = await requireAuth(request, env);
+  if (denied) return denied;
+  if (!env.DB) return json({ error: "Base D1 non configurée." }, 503);
+  if (request.method === "GET") {
+    const status = new URL(request.url).searchParams.get("status") || "active";
+    if (!["active", "pending"].includes(status)) return json({ error: "Filtre invalide." }, 400);
+    const result = await env.DB.prepare(
+      "SELECT r.id, r.from_entity, r.relation_type, r.to_entity, r.evidence_memory_id, r.confidence, r.status, r.created_at, m.content AS evidence FROM memory_relations r LEFT JOIN memories m ON m.id = r.evidence_memory_id WHERE r.owner_id = 'primary' AND r.status = ? ORDER BY r.created_at DESC LIMIT 100"
+    ).bind(status).all();
+    return json({ relations: result.results || [] });
+  }
+  if (request.method === "POST") {
+    if (!env.AI) return json({ error: "Workers AI n'est pas configuré." }, 503);
+    const memories = await env.DB.prepare(
+      "SELECT id, category, content FROM memories WHERE owner_id = 'primary' AND status = 'active' ORDER BY updated_at DESC LIMIT 100"
+    ).all();
+    const rows = memories.results || [];
+    if (rows.length < 2) return json({ suggestions: 0, message: "Il faut au moins deux souvenirs confirmés pour rechercher des liens." });
+    const context = rows.map(m => ({ id: m.id, category: m.category, content: m.content }));
+    try {
+      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        messages: [
+          { role: "system", content: "Tu construis un graphe de connaissances personnel à partir des seuls souvenirs confirmés fournis. Réponds uniquement avec un tableau JSON valide d'objets {from, relation, to, evidenceId, confidence}. Les entités from/to doivent être des noms courts et explicites présents ou directement identifiables dans le souvenir cité. relation doit être un prédicat bref en français (ex: travaille_sur, possède, vise, utilise, dépend_de). evidenceId doit être exactement l'id d'un souvenir qui justifie directement le lien. N'invente aucune relation, ne déduis pas de lien incertain, n'utilise pas de connaissances externes. Maximum 12 liens. Si aucun lien explicite, réponds []." },
+          { role: "user", content: JSON.stringify(context) }
+        ],
+        max_tokens: 700,
+        temperature: 0.1
+      });
+      const raw = result.response || result.result?.response || "[]";
+      const match = raw.match(/\[[\s\S]*\]/);
+      if (!match) return json({ error: "Réponse d'analyse invalide." }, 502);
+      const candidates = JSON.parse(match[0]);
+      const validIds = new Set(rows.map(row => row.id));
+      let added = 0;
+      for (const item of Array.isArray(candidates) ? candidates.slice(0, 12) : []) {
+        const from = String(item.from || "").trim().slice(0, 100);
+        const relation = String(item.relation || "").trim().toLocaleLowerCase("fr").replace(/[^a-zà-ÿ0-9_-]/g, "_").slice(0, 50);
+        const to = String(item.to || "").trim().slice(0, 100);
+        const evidenceId = String(item.evidenceId || "");
+        const confidence = Math.max(0, Math.min(1, Number(item.confidence) || 0));
+        if (from.length < 2 || to.length < 2 || from.toLocaleLowerCase("fr") === to.toLocaleLowerCase("fr") || !relation || !validIds.has(evidenceId) || confidence < 0.65) continue;
+        const duplicate = await env.DB.prepare(
+          "SELECT id FROM memory_relations WHERE owner_id = 'primary' AND lower(from_entity) = lower(?) AND relation_type = ? AND lower(to_entity) = lower(?) AND status IN ('active','pending') LIMIT 1"
+        ).bind(from, relation, to).first();
+        if (duplicate) continue;
+        await env.DB.prepare(
+          "INSERT INTO memory_relations (id, from_entity, relation_type, to_entity, evidence_memory_id, confidence, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')"
+        ).bind(crypto.randomUUID(), from, relation, to, evidenceId, confidence).run();
+        added++;
+      }
+      return json({ suggestions: added, message: added ? "Liens proposés. Vérifie-les avant confirmation." : "Aucun nouveau lien suffisamment fiable n'a été trouvé." });
+    } catch {
+      return json({ error: "L'analyse relationnelle a échoué." }, 502);
+    }
+  }
+  return json({ error: "Méthode non autorisée." }, 405);
+}
+
+async function handleRelationItem(request, env, id) {
+  const denied = await requireAuth(request, env);
+  if (denied) return denied;
+  if (!env.DB) return json({ error: "Base D1 non configurée." }, 503);
+  const current = await env.DB.prepare("SELECT id FROM memory_relations WHERE id = ? AND owner_id = 'primary'").bind(id).first();
+  if (!current) return json({ error: "Relation introuvable." }, 404);
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM memory_relations WHERE id = ? AND owner_id = 'primary'").bind(id).run();
+    return json({ success: true });
+  }
+  if (request.method === "PATCH") {
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Corps JSON invalide." }, 400); }
+    if (!["active", "rejected"].includes(body.status)) return json({ error: "Statut invalide." }, 400);
+    await env.DB.prepare("UPDATE memory_relations SET status = ? WHERE id = ? AND owner_id = 'primary'").bind(body.status, id).run();
+    return json({ success: true });
+  }
+  return json({ error: "Méthode non autorisée." }, 405);
+}
+
 async function handleConversations(request, env) {
   const denied = await requireAuth(request, env);
   if (denied) return denied;
@@ -268,10 +348,13 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ name: "NOVA AI", status: "online", version: "1.2.0-semantic-memory", aiConfigured: Boolean(env.AI), databaseConfigured: Boolean(env.DB) });
+      return json({ name: "NOVA AI", status: "online", version: "1.3.0-relational-memory", aiConfigured: Boolean(env.AI), databaseConfigured: Boolean(env.DB) });
     }
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);
     if (url.pathname === "/api/memories/search" && request.method === "GET") return handleMemorySearch(request, env);
+    if (url.pathname === "/api/relations") return handleRelations(request, env);
+    const relationMatch = url.pathname.match(/^\/api\/relations\/([a-zA-Z0-9-]+)$/);
+    if (relationMatch) return handleRelationItem(request, env, relationMatch[1]);
     if (url.pathname === "/api/memories") return handleMemories(request, env);
     const memoryMatch = url.pathname.match(/^\/api\/memories\/([a-zA-Z0-9-]+)$/);
     if (memoryMatch) return handleMemoryItem(request, env, memoryMatch[1]);
