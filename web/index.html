@@ -17,6 +17,7 @@
       <button class="new-chat" id="newChat">＋ Nouvelle conversation</button>
       <div class="nav-label">ESPACE PERSONNEL</div>
       <button class="nav-item active" data-view="chat">◉ <span>Assistant</span></button>
+      <button class="nav-item" data-view="memory">✧ <span>Mémoire</span><em id="pendingCount">0</em></button>
       <button class="nav-item" data-view="planning">▦ <span>Planning</span><em>Bientôt</em></button>
       <button class="nav-item" data-view="projects">◇ <span>Projets</span><em>Bientôt</em></button>
       <div class="nav-label history-label">RÉCENT</div>
@@ -34,6 +35,14 @@
           <div class="suggestions"><button data-prompt="Aide-moi à organiser ma journée.">✦ Organiser ma journée</button><button data-prompt="Aide-moi à faire avancer mes projets.">◇ Faire avancer mes projets</button><button data-prompt="Explique-moi ce que tu peux faire.">◎ Découvrir NOVA</button></div>
         </div>
         <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+      <section class="content memory-page hidden" id="memoryView">
+        <div class="memory-heading"><div><p class="eyebrow">NOVA MEMORY</p><h1>Ma mémoire</h1><p class="muted">Les informations que NOVA pourra réutiliser dans vos prochaines conversations.</p></div></div>
+        <form id="memoryForm" class="memory-add"><input id="memoryInput" maxlength="500" placeholder="Ex. Je préfère les réponses courtes..." required><select id="memoryCategory"><option value="preference">Préférence</option><option value="project">Projet</option><option value="goal">Objectif</option><option value="routine">Habitude</option><option value="personal">Personnel</option><option value="other">Autre</option></select><button class="primary-button" type="submit">Ajouter</button></form>
+        <div class="memory-tabs"><button class="memory-tab active" data-status="active">Confirmés</button><button class="memory-tab" data-status="pending">À valider</button><button class="memory-tab" data-status="archived">Archivés</button></div>
+        <p id="memoryStatus" class="tiny muted" aria-live="polite"></p>
+        <div id="memoryList" class="memory-list"></div>
+        <p class="memory-note">Les suggestions automatiques restent en attente jusqu'à ta validation. Tu peux les modifier ou les supprimer à tout moment.</p>
       </section>
       <section class="content placeholder hidden" id="otherView"><div class="orb small-orb"><span>N</span></div><h1 id="placeholderTitle">Planning</h1><p>Ce module sera activé dans la prochaine étape du développement.</p><button class="primary-button" id="backToChat">Revenir à NOVA</button></section>
       <form class="composer" id="composer"><div class="composer-box"><textarea id="messageInput" rows="1" placeholder="Écris à NOVA..." maxlength="5000" required></textarea><div class="composer-actions"><span class="hint">Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><div><button type="button" id="voiceButton" class="icon-button" title="Dictée vocale">♩</button><button type="submit" class="send-button" id="sendButton" aria-label="Envoyer">↑</button></div></div></div><p class="disclaimer">NOVA peut se tromper. Vérifie les informations importantes.</p></form>
