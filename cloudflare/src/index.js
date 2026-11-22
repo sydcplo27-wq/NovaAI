@@ -39,7 +39,7 @@ function cosineSimilarity(a, b) {
 }
 
 function lexicalSimilarity(query, content) {
-  const tokens = value => new Set((value.toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").match(/[a-z0-9]{3,}/g) || []));
+  const tokens = value => new Set((value.toLocaleLowerCase("fr").match(/[a-z0-9à-ÿ]{3,}/g) || []));
   const a = tokens(query), b = tokens(content);
   if (!a.size || !b.size) return 0;
   let hits = 0; for (const token of a) if (b.has(token)) hits++;
@@ -268,7 +268,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ name: "NOVA AI", status: "online", version: "1.1.0-memory", aiConfigured: Boolean(env.AI), databaseConfigured: Boolean(env.DB) });
+      return json({ name: "NOVA AI", status: "online", version: "1.2.0-semantic-memory", aiConfigured: Boolean(env.AI), databaseConfigured: Boolean(env.DB) });
     }
     if (url.pathname === "/api/chat" && request.method === "POST") return handleChat(request, env);
     if (url.pathname === "/api/memories/search" && request.method === "GET") return handleMemorySearch(request, env);
