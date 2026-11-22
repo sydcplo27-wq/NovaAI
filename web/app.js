@@ -51,7 +51,7 @@ function newChat() { state.conversationId = null; $("messages").replaceChildren(
 function showView(view) {
   $("chatView").classList.toggle("hidden", view !== "chat"); $("memoryView").classList.toggle("hidden", view !== "memory"); $("otherView").classList.toggle("hidden", view !== "planning" && view !== "projects"); $("composer").classList.toggle("hidden", view !== "chat");
   document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === view));
-  if (view === "memory") loadMemories(state.memoryStatus);
+  if (view === "memory") { loadMemories(state.memoryStatus); loadRelations(relationStatus); }
   if (view === "planning" || view === "projects") $("placeholderTitle").textContent = view === "planning" ? "Planning intelligent" : "Tes projets";
   $("sidebar").classList.remove("open");
 }
@@ -118,6 +118,56 @@ $("memorySearchForm").addEventListener("submit", async e => {
   } catch (error) { $("memoryStatus").textContent = error.message; }
 });
 $("clearMemorySearch").addEventListener("click", () => { $("memorySearchInput").value = ""; loadMemories("active"); });
+
+function renderRelation(item) {
+  const card = document.createElement("article"); card.className = "relation-card";
+  const graph = document.createElement("div"); graph.className = "relation-graph";
+  const from = document.createElement("span"); from.className = "relation-entity"; from.textContent = item.from_entity;
+  const edge = document.createElement("span"); edge.className = "relation-edge"; edge.textContent = item.relation_type.replace(/_/g, " ");
+  const to = document.createElement("span"); to.className = "relation-entity"; to.textContent = item.to_entity;
+  graph.append(from, edge, to); card.append(graph);
+  if (item.evidence) { const evidence = document.createElement("p"); evidence.className = "relation-evidence"; evidence.textContent = "Source : " + item.evidence; card.append(evidence); }
+  const actions = document.createElement("div"); actions.className = "memory-actions";
+  if (item.status === "pending") {
+    const accept = document.createElement("button"); accept.className = "memory-accept"; accept.textContent = "Confirmer ce lien"; accept.addEventListener("click", () => updateRelation(item.id, "active"));
+    const reject = document.createElement("button"); reject.textContent = "Rejeter"; reject.addEventListener("click", () => updateRelation(item.id, "rejected"));
+    actions.append(accept, reject);
+  } else {
+    const remove = document.createElement("button"); remove.className = "memory-delete"; remove.textContent = "Supprimer"; remove.addEventListener("click", () => { if (confirm("Supprimer ce lien ?")) deleteRelation(item.id); }); actions.append(remove);
+  }
+  card.append(actions); return card;
+}
+let relationStatus = "active";
+async function loadRelations(status = relationStatus) {
+  relationStatus = status;
+  document.querySelectorAll("[data-relation-status]").forEach(b => b.classList.toggle("active", b.dataset.relationStatus === status));
+  if (!key()) { $("relationStatus").textContent = "Configure d'abord ta clé d'accès."; $("relationList").replaceChildren(); return; }
+  try {
+    const data = await api("/api/relations?status=" + status); const list = $("relationList"); list.replaceChildren();
+    (data.relations || []).forEach(item => list.append(renderRelation(item)));
+    $("relationStatus").textContent = data.relations?.length ? data.relations.length + " lien(s)" : status === "pending" ? "Aucun lien à valider." : "Aucun lien confirmé pour le moment.";
+  } catch (error) { $("relationStatus").textContent = error.message; }
+}
+async function updateRelation(id, status) {
+  try { await api("/api/relations/" + id, { method: "PATCH", body: JSON.stringify({ status }) }); loadRelations(relationStatus); }
+  catch (error) { $("relationStatus").textContent = error.message; }
+}
+async function deleteRelation(id) {
+  try { await api("/api/relations/" + id, { method: "DELETE" }); loadRelations(relationStatus); }
+  catch (error) { $("relationStatus").textContent = error.message; }
+}
+$("analyzeRelations").addEventListener("click", async () => {
+  if (!key()) { $("settingsDialog").showModal(); return; }
+  const button = $("analyzeRelations"); button.disabled = true; button.textContent = "Analyse en cours…";
+  try {
+    const data = await api("/api/relations", { method: "POST", body: "{}" });
+    $("relationStatus").textContent = data.message || data.suggestions + " proposition(s) générée(s).";
+    await loadRelations("pending");
+  } catch (error) { $("relationStatus").textContent = error.message; }
+  finally { button.disabled = false; button.textContent = "Analyser mes souvenirs"; }
+});
+document.querySelectorAll("[data-relation-status]").forEach(b => b.addEventListener("click", () => loadRelations(b.dataset.relationStatus)));
+
 $("composer").addEventListener("submit", e => { e.preventDefault(); const input = $("messageInput"); const text = input.value.trim(); input.value = ""; input.style.height = "auto"; sendMessage(text); });
 $("messageInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } });
 $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 140) + "px"; });
@@ -128,7 +178,7 @@ $("settingsAvatar").addEventListener("click", () => $("settingsDialog").showModa
 $("saveSettings").addEventListener("click", e => {
   e.preventDefault(); const value = $("apiKey").value.trim();
   if (!value) { $("settingsStatus").textContent = "La clé ne peut pas être vide."; return; }
-  sessionStorage.setItem("nova_api_key", value); $("apiKey").value = ""; $("settingsDialog").close(); loadConversations(); loadMemories("pending");
+  sessionStorage.setItem("nova_api_key", value); $("apiKey").value = ""; $("settingsDialog").close(); loadConversations(); loadMemories("pending"); loadRelations("pending");
   $("connectionText").textContent = "Clé enregistrée pour cette session";
 });
 $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("open"));
