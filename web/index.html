@@ -44,6 +44,12 @@
         <p id="memoryStatus" class="tiny muted" aria-live="polite"></p>
         <div id="memoryList" class="memory-list"></div>
         <p class="memory-note">Les suggestions automatiques restent en attente jusqu'à ta validation. Tu peux les modifier ou les supprimer à tout moment.</p>
+        <section class="relation-panel">
+          <div class="relation-heading"><div><p class="eyebrow">NOVA KNOWLEDGE GRAPH</p><h2>Liens entre mes souvenirs</h2><p class="muted tiny">NOVA repère les relations explicites entre tes souvenirs confirmés. Chaque lien reste à valider.</p></div><button class="primary-button" id="analyzeRelations" type="button">Analyser mes souvenirs</button></div>
+          <div class="memory-tabs relation-tabs"><button class="memory-tab active" data-relation-status="active">Liens confirmés</button><button class="memory-tab" data-relation-status="pending">À valider</button></div>
+          <p id="relationStatus" class="tiny muted" aria-live="polite"></p>
+          <div id="relationList" class="relation-list"></div>
+        </section>
       </section>
       <section class="content placeholder hidden" id="otherView"><div class="orb small-orb"><span>N</span></div><h1 id="placeholderTitle">Planning</h1><p>Ce module sera activé dans la prochaine étape du développement.</p><button class="primary-button" id="backToChat">Revenir à NOVA</button></section>
       <form class="composer" id="composer"><div class="composer-box"><textarea id="messageInput" rows="1" placeholder="Écris à NOVA..." maxlength="5000" required></textarea><div class="composer-actions"><span class="hint">Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><div><button type="button" id="voiceButton" class="icon-button" title="Dictée vocale">♩</button><button type="submit" class="send-button" id="sendButton" aria-label="Envoyer">↑</button></div></div></div><p class="disclaimer">NOVA peut se tromper. Vérifie les informations importantes.</p></form>
