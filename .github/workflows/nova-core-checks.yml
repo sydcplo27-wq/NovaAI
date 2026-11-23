@@ -25,5 +25,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install bridge test dependencies
+        run: pip install -r local-bridge/requirements-dev.txt
+      - name: Run bridge tests
+        run: pytest local-bridge/tests -q
       - name: Compile bridge
         run: python -m compileall -q local-bridge
