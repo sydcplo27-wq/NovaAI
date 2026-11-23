@@ -274,7 +274,7 @@ async function handleMemoryItem(request, env, id) {
 async function handleMemorySearch(request, env) {
   const denied = await requireAuth(request, env);
   if (denied) return denied;
-  if (!env.DB || !env.AI) return json({ error: "Recherche mémoire indisponible : configuration D1 ou IA absente." }, 503);
+  if (!env.DB) return json({ error: "Base D1 non configurée." }, 503);
   const query = (new URL(request.url).searchParams.get("q") || "").trim().slice(0, 500);
   if (query.length < 2) return json({ memories: [] });
   try {
@@ -380,7 +380,7 @@ async function handleHistory(request, env, id) {
   if (denied) return denied;
   if (!env.DB) return json({ error: "Base D1 non configurée." }, 503);
   const rows = await env.DB.prepare(
-    "SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC, rowid ASC LIMIT 100"
+    "SELECT messages.role, messages.content, messages.created_at FROM messages JOIN conversations ON conversations.id = messages.conversation_id WHERE messages.conversation_id = ? AND conversations.owner_id = 'primary' ORDER BY messages.created_at ASC, messages.rowid ASC LIMIT 100"
   ).bind(id).all();
   return json({ messages: rows.results || [] });
 }
