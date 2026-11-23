@@ -4,7 +4,7 @@ on:
   push:
     branches: [nova-core-integration]
   pull_request:
-    branches: [nova-core-integration]
+    branches: [cloudflare-platform-v1]
 
 jobs:
   worker-tests:
