@@ -53,6 +53,15 @@ test("manual memory creation works without Workers AI when D1 is available", asy
   assert.equal(body.category, "project");
 });
 
+test("memory search keeps a lexical fallback when Workers AI is not configured", async () => {
+  const response = await worker.fetch(request("/api/memories/search?q=projet%20NOVA", {
+    headers: { authorization: "Bearer user-key" }
+  }), { DB: new FakeD1(), NOVA_API_KEY: "user-key" });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.memories, []);
+});
+
 test("chat relays to the local Ollama bridge using both Cloudflare Access and bridge credentials", async () => {
   const originalFetch = globalThis.fetch;
   let captured;
