@@ -65,3 +65,28 @@ Voir les étapes de configuration de la plateforme v1. Après création de D1 et
 - L'extraction et les embeddings consomment les quotas Workers AI du compte Cloudflare. Le tarif et les quotas dépendent du compte ; le projet n'est pas garanti gratuit en usage illimité.
 - L'application Windows reste inchangée.
 - Aucun déploiement ni test de production n'est revendiqué.
+
+## Environnement de test local
+
+Un fichier `wrangler.local.toml` fournit une base D1 locale séparée. Il ne remplace pas la configuration de production.
+
+```bash
+cd cloudflare
+cp .dev.vars.example .dev.vars
+# Remplace chaque valeur fictive dans .dev.vars ; ne le commite jamais.
+npx wrangler d1 migrations apply nova-ai-local --local --config wrangler.local.toml
+npm test
+npx wrangler dev --local --config wrangler.local.toml
+```
+
+La PWA locale utilise la même origine que le Worker : aucun CORS permissif n'est nécessaire. Les routes privées exigent `Authorization: Bearer <NOVA_API_KEY>`.
+
+## Connexion sécurisée à Ollama
+
+Le Worker peut utiliser Ollama comme moteur principal via `local-bridge/`. Le PC ouvre une connexion sortante avec Cloudflare Tunnel ; aucun port Ollama ou FastAPI n'est ouvert sur Internet. Voir [le guide du pont local](../local-bridge/README.md).
+
+Secrets Worker requis pour le pont : `OLLAMA_BRIDGE_URL`, `NOVA_BRIDGE_KEY`, `CF_ACCESS_CLIENT_ID` et `CF_ACCESS_CLIENT_SECRET`. La clé utilisateur `NOVA_API_KEY` reste distincte. Si le pont Ollama est configuré, aucune bascule silencieuse vers Workers AI n'a lieu.
+
+## Tests automatisés
+
+`npm test` exécute les tests Node intégrés couvrant la santé du Worker, le refus d'accès sans clé, la création manuelle d'un souvenir sans Workers AI et le relais Ollama avec les deux couches d'authentification.
