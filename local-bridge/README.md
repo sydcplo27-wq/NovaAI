@@ -34,7 +34,7 @@ Invoke-RestMethod http://127.0.0.1:8765/health -Headers @{"X-NOVA-Bridge-Key"=$e
 
 1. Dans Cloudflare Zero Trust, crée un tunnel nommé `nova-ai-ollama`.
 2. Installe le connecteur `cloudflared` sur le PC qui exécute Ollama.
-3. Ajoute un hostname public dédié, par exemple `nova-ollama.ton-domaine.fr`, avec comme service d'origine `http://127.0.0.1:8765`.
+3. Ajoute un hostname public dédié, par exemple `nova-ollama.msdigital27.fr`, avec comme service d'origine `http://127.0.0.1:8765`.
 4. Dans Access, crée une application correspondant exactement à ce hostname et une politique **Service Auth** autorisant uniquement le service token créé pour NOVA.
 5. Ne publie pas le hostname sans cette politique. Ne désactive pas Access pour faciliter les tests.
 
