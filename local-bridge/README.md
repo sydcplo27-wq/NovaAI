@@ -11,7 +11,7 @@ Ce petit service FastAPI relie le Worker NOVA à Ollama sur le PC qui possède l
 
 ## 2. Installation locale (Windows PowerShell)
 
-Depuis le dossier `local-bridge` :
+Depuis le dossier `local-bridge` (le fichier `.env.example` est un aide-mémoire ; il n'est pas chargé automatiquement) :
 
 ```powershell
 py -3 -m venv .venv
