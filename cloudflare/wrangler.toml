@@ -13,7 +13,7 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "nova-ai"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "f87570af-9b49-4c43-afa0-b1f5165c8d2e"
 migrations_dir = "migrations"
 
 [observability]
