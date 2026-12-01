@@ -1,0 +1,33 @@
+name: NOVA Core Checks
+
+on:
+  push:
+    branches: [nova-core-integration]
+  pull_request:
+    branches: [cloudflare-platform-v1]
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Worker tests
+        working-directory: cloudflare
+        run: npm test
+
+  bridge-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install bridge test dependencies
+        run: pip install -r local-bridge/requirements-dev.txt
+      - name: Run bridge tests
+        run: pytest local-bridge/tests -q
+      - name: Compile bridge
+        run: python -m compileall -q local-bridge
