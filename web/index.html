@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#160d13">
+  <meta name="description" content="NOVA AI — ton assistant personnel intelligent.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <title>NOVA AI</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">N</div><div><strong>NOVA AI</strong><small>PERSONAL ASSISTANT</small></div></div>
+      <button class="new-chat" id="newChat">＋ Nouvelle conversation</button>
+      <div class="nav-label">ESPACE PERSONNEL</div>
+      <button class="nav-item active" data-view="chat">◉ <span>Assistant</span></button>
+      <button class="nav-item" data-view="memory">✧ <span>Mémoire</span><em id="pendingCount">0</em></button>
+      <button class="nav-item" data-view="planning">▦ <span>Planning</span><em>Bientôt</em></button>
+      <button class="nav-item" data-view="projects">◇ <span>Projets</span><em>Bientôt</em></button>
+      <div class="nav-label history-label">RÉCENT</div>
+      <div id="conversationList" class="conversation-list"><p class="muted tiny">Tes conversations apparaîtront ici.</p></div>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span id="connectionText">Connexion à configurer</span><button id="settingsButton" aria-label="Paramètres">⚙</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div class="top-title">Ton espace intelligent</div><div class="top-right"><span class="online-pill"><i></i> NOVA</span><button class="avatar" id="settingsAvatar">N</button></div></header>
+      <section class="content" id="chatView">
+        <div class="welcome" id="welcome">
+          <div class="orb"><span>N</span></div>
+          <p class="eyebrow">TON ASSISTANT PERSONNEL</p>
+          <h1>Bonsoir. Je suis <span>NOVA.</span></h1>
+          <p class="welcome-copy">Je suis là pour t'aider à réfléchir, organiser tes idées et faire avancer tes projets.</p>
+          <div class="suggestions"><button data-prompt="Aide-moi à organiser ma journée.">✦ Organiser ma journée</button><button data-prompt="Aide-moi à faire avancer mes projets.">◇ Faire avancer mes projets</button><button data-prompt="Explique-moi ce que tu peux faire.">◎ Découvrir NOVA</button></div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+      <section class="content memory-page hidden" id="memoryView">
+        <div class="memory-heading"><div><p class="eyebrow">NOVA MEMORY</p><h1>Ma mémoire</h1><p class="muted">Les informations que NOVA pourra réutiliser dans vos prochaines conversations.</p></div></div>
+        <form id="memoryForm" class="memory-add"><input id="memoryInput" maxlength="500" placeholder="Ex. Je préfère les réponses courtes..." required><select id="memoryCategory"><option value="preference">Préférence</option><option value="project">Projet</option><option value="goal">Objectif</option><option value="routine">Habitude</option><option value="personal">Personnel</option><option value="other">Autre</option></select><button class="primary-button" type="submit">Ajouter</button></form>
+        <div class="memory-tabs"><button class="memory-tab active" data-status="active">Confirmés</button><button class="memory-tab" data-status="pending">À valider</button><button class="memory-tab" data-status="archived">Archivés</button></div>
+        <form id="memorySearchForm" class="memory-search"><input id="memorySearchInput" maxlength="500" placeholder="Retrouver un souvenir par son sens..."><button class="primary-button" type="submit">Rechercher</button><button class="memory-clear" type="button" id="clearMemorySearch">Effacer</button></form>
+        <p id="memoryStatus" class="tiny muted" aria-live="polite"></p>
+        <div id="memoryList" class="memory-list"></div>
+        <p class="memory-note">Les suggestions automatiques restent en attente jusqu'à ta validation. Tu peux les modifier ou les supprimer à tout moment.</p>
+        <section class="relation-panel">
+          <div class="relation-heading"><div><p class="eyebrow">NOVA KNOWLEDGE GRAPH</p><h2>Liens entre mes souvenirs</h2><p class="muted tiny">NOVA repère les relations explicites entre tes souvenirs confirmés. Chaque lien reste à valider.</p></div><button class="primary-button" id="analyzeRelations" type="button">Analyser mes souvenirs</button></div>
+          <div class="memory-tabs relation-tabs"><button class="memory-tab active" data-relation-status="active">Liens confirmés</button><button class="memory-tab" data-relation-status="pending">À valider</button></div>
+          <p id="relationStatus" class="tiny muted" aria-live="polite"></p>
+          <div id="relationList" class="relation-list"></div>
+        </section>
+      </section>
+      <section class="content placeholder hidden" id="otherView"><div class="orb small-orb"><span>N</span></div><h1 id="placeholderTitle">Planning</h1><p>Ce module sera activé dans la prochaine étape du développement.</p><button class="primary-button" id="backToChat">Revenir à NOVA</button></section>
+      <form class="composer" id="composer"><div class="composer-box"><textarea id="messageInput" rows="1" placeholder="Écris à NOVA..." maxlength="5000" required></textarea><div class="composer-actions"><span class="hint">Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><div><button type="button" id="voiceButton" class="icon-button" title="Dictée vocale">♩</button><button type="submit" class="send-button" id="sendButton" aria-label="Envoyer">↑</button></div></div></div><p class="disclaimer">NOVA peut se tromper. Vérifie les informations importantes.</p></form>
+    </main>
+  </div>
+  <dialog id="settingsDialog"><form method="dialog" class="settings-form"><div class="dialog-head"><div><p class="eyebrow">CONFIGURATION</p><h2>Connexion à NOVA</h2></div><button class="icon-button" value="cancel">✕</button></div><label for="apiKey">Clé d'accès personnelle</label><input id="apiKey" type="password" autocomplete="off" placeholder="Colle ta clé NOVA_API_KEY"><p class="muted tiny">Cette clé est conservée uniquement dans la session de ce navigateur. Ne la partage jamais.</p><button class="primary-button" id="saveSettings" value="default">Enregistrer la clé</button><p id="settingsStatus" class="tiny muted"></p></form></dialog>
+  <script src="/app.js" defer></script>
+</body>
+</html>

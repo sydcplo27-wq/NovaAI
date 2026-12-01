@@ -1,0 +1,11 @@
+{
+  "name": "NOVA AI — Assistant personnel",
+  "short_name": "NOVA AI",
+  "description": "Ton assistant personnel intelligent",
+  "lang": "fr-FR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100a0e",
+  "theme_color": "#160d13",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
